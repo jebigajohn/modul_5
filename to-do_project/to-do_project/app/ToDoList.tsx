@@ -1,6 +1,6 @@
 'use client'
 import React, { useState, useEffect } from 'react'
-import { Todo, TodoStatus } from './types'
+import { Todo, TodoStatus, TodoCategory } from './types'
 
 function isUrgent(todo: Todo): boolean {
   if (todo.status === 'erledigt') return false
@@ -8,8 +8,43 @@ function isUrgent(todo: Todo): boolean {
 }
 
 export default function ToDoList() {
+  // Aufgabe als erledigt/wieder offen markieren
+  function handleToggleStatus(id: string) {
+    setTodos((prev) =>
+      prev.map((t) =>
+        t.id === id
+          ? { ...t, status: t.status === 'offen' ? 'erledigt' : 'offen' }
+          : t
+      )
+    )
+  }
+
+  // Aufgabe zum Bearbeiten auswählen
+  function handleEdit(id: string, description: string) {
+    setEditId(id)
+    setEditValue(description)
+  }
+
+  // Bearbeitung speichern
+  function handleEditSave(id: string) {
+    setTodos((prev) =>
+      prev.map((t) => (t.id === id ? { ...t, description: editValue } : t))
+    )
+    setEditId(null)
+    setEditValue('')
+  }
+
+  // Aufgabe löschen
+  function handleDelete(id: string) {
+    setTodos((prev) => prev.filter((t) => t.id !== id))
+    if (editId === id) {
+      setEditId(null)
+      setEditValue('')
+    }
+  }
   const [todos, setTodos] = useState<Todo[]>([])
   const [input, setInput] = useState('')
+  const [category, setCategory] = useState<TodoCategory>('Arbeit')
   const [editId, setEditId] = useState<string | null>(null)
   const [editValue, setEditValue] = useState('')
 
@@ -31,45 +66,30 @@ export default function ToDoList() {
       ...todos,
       {
         id: crypto.randomUUID(),
-        description: input.trim(),
+        description: input,
         createdAt: new Date(),
-        status: 'offen' as TodoStatus,
+        status: 'offen',
+        category,
       },
     ])
     setInput('')
   }
 
-  function handleToggleStatus(id: string) {
+  // Kategorie einer Aufgabe ändern
+  function handleCategoryChange(id: string, newCategory: TodoCategory) {
     setTodos((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? { ...t, status: t.status === 'offen' ? 'erledigt' : 'offen' }
-          : t
-      )
+      prev.map((t) => (t.id === id ? { ...t, category: newCategory } : t))
     )
   }
 
-  function handleDelete(id: string) {
-    setTodos((prev) => prev.filter((t) => t.id !== id))
-  }
-
-  function handleEdit(id: string, desc: string) {
-    setEditId(id)
-    setEditValue(desc)
-  }
-
-  function handleEditSave(id: string) {
-    setTodos((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, description: editValue } : t))
-    )
-    setEditId(null)
-    setEditValue('')
-  }
-
+  // ...existing code...
   return (
     <main className="max-w-xl mx-auto p-4">
       <h1 className="text-2xl font-bold mb-4">To-Do Liste</h1>
-      <form onSubmit={handleAdd} className="flex gap-2 mb-6">
+      <form
+        onSubmit={handleAdd}
+        className="flex flex-col sm:flex-row gap-2 mb-6 items-stretch"
+      >
         <label htmlFor="new-todo" className="sr-only">
           Neue Aufgabe
         </label>
@@ -81,6 +101,21 @@ export default function ToDoList() {
           onChange={(e) => setInput(e.target.value)}
           required
         />
+        <label htmlFor="category" className="sr-only">
+          Kategorie
+        </label>
+        <select
+          id="category"
+          className="border rounded px-2 py-1"
+          value={category}
+          onChange={(e) => setCategory(e.target.value as TodoCategory)}
+          required
+        >
+          <option value="Arbeit">Arbeit</option>
+          <option value="Privat">Privat</option>
+          <option value="Einkaufen">Einkaufen</option>
+          <option value="Bewerbung">Bewerbung</option>
+        </select>
         <button
           type="submit"
           className="bg-blue-600 text-white px-4 py-1 rounded hover:bg-blue-700"
@@ -136,6 +171,9 @@ export default function ToDoList() {
               ) : (
                 <>
                   <span className="flex-1">
+                    <span className="font-semibold text-xs text-gray-500 mr-2">
+                      [{todo.category}]
+                    </span>
                     {todo.description}
                     {isUrgent(todo) && (
                       <span
@@ -146,6 +184,22 @@ export default function ToDoList() {
                       </span>
                     )}
                   </span>
+                  <select
+                    aria-label="Kategorie ändern"
+                    className="border rounded px-1 py-0.5 text-xs"
+                    value={todo.category}
+                    onChange={(e) =>
+                      handleCategoryChange(
+                        todo.id,
+                        e.target.value as TodoCategory
+                      )
+                    }
+                  >
+                    <option value="Arbeit">Arbeit</option>
+                    <option value="Privat">Privat</option>
+                    <option value="Einkaufen">Einkaufen</option>
+                    <option value="Bewerbung">Bewerbung</option>
+                  </select>
                   <span className="text-xs text-gray-500">
                     {new Date(todo.createdAt).toLocaleString()}
                   </span>
@@ -190,8 +244,24 @@ export default function ToDoList() {
                 <span aria-hidden="true">✅</span>
               </button>
               <span className="flex-1 line-through text-gray-500">
+                <span className="font-semibold text-xs text-gray-400 mr-2">
+                  [{todo.category}]
+                </span>
                 {todo.description}
               </span>
+              <select
+                aria-label="Kategorie ändern"
+                className="border rounded px-1 py-0.5 text-xs"
+                value={todo.category}
+                onChange={(e) =>
+                  handleCategoryChange(todo.id, e.target.value as TodoCategory)
+                }
+              >
+                <option value="Arbeit">Arbeit</option>
+                <option value="Privat">Privat</option>
+                <option value="Einkaufen">Einkaufen</option>
+                <option value="Bewerbung">Bewerbung</option>
+              </select>
               <span className="text-xs text-gray-400">
                 {new Date(todo.createdAt).toLocaleString()}
               </span>
